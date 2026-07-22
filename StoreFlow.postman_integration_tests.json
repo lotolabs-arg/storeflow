@@ -1,0 +1,5501 @@
+{
+  "info": {
+    "name": "StoreFlow Integration Tests",
+    "description": "Suite de pruebas de integracion automatizadas para el MVP de StoreFlow. Corre de punta a punta contra una instancia real (perfil 'dev' local, con SUPER_ADMIN_EMAILS y JWT_SECRET configurados en .env), encadenando variables de coleccion (tokens, ids) entre requests. Cubre happy path + edge cases (400/401/403/404/409) para cada bounded context. IMPORTANTE: usa /api/auth/dev/super-admin-token, que solo existe bajo el profile 'dev' (ver README, seccion Testing) - nunca correr esta coleccion contra un ambiente de produccion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "todayDate",
+      "value": ""
+    },
+    {
+      "key": "superAdminToken",
+      "value": ""
+    },
+    {
+      "key": "branchAId",
+      "value": ""
+    },
+    {
+      "key": "ownerAId",
+      "value": ""
+    },
+    {
+      "key": "ownerAEmail",
+      "value": ""
+    },
+    {
+      "key": "ownerAPassword",
+      "value": ""
+    },
+    {
+      "key": "ownerAToken",
+      "value": ""
+    },
+    {
+      "key": "branchBId",
+      "value": ""
+    },
+    {
+      "key": "ownerBId",
+      "value": ""
+    },
+    {
+      "key": "ownerBEmail",
+      "value": ""
+    },
+    {
+      "key": "ownerBPassword",
+      "value": ""
+    },
+    {
+      "key": "ownerBToken",
+      "value": ""
+    },
+    {
+      "key": "employeeA1Id",
+      "value": ""
+    },
+    {
+      "key": "employeeA1Email",
+      "value": ""
+    },
+    {
+      "key": "employeeA1Password",
+      "value": ""
+    },
+    {
+      "key": "employeeA1Token",
+      "value": ""
+    },
+    {
+      "key": "categoryAId",
+      "value": ""
+    },
+    {
+      "key": "categoryAName",
+      "value": ""
+    },
+    {
+      "key": "categoryDisabledId",
+      "value": ""
+    },
+    {
+      "key": "productAId",
+      "value": ""
+    },
+    {
+      "key": "productABarcode",
+      "value": ""
+    },
+    {
+      "key": "productBId",
+      "value": ""
+    },
+    {
+      "key": "productBBarcode",
+      "value": ""
+    },
+    {
+      "key": "clientAId",
+      "value": ""
+    },
+    {
+      "key": "clientAWhatsapp",
+      "value": ""
+    },
+    {
+      "key": "clientBId",
+      "value": ""
+    },
+    {
+      "key": "CASHPaymentMethodId",
+      "value": ""
+    },
+    {
+      "key": "DEBITPaymentMethodId",
+      "value": ""
+    },
+    {
+      "key": "CREDITPaymentMethodId",
+      "value": ""
+    },
+    {
+      "key": "TRANSFERPaymentMethodId",
+      "value": ""
+    },
+    {
+      "key": "CURRENT_ACCOUNTPaymentMethodId",
+      "value": ""
+    },
+    {
+      "key": "saleAId",
+      "value": ""
+    },
+    {
+      "key": "saleBId",
+      "value": ""
+    },
+    {
+      "key": "saleDId",
+      "value": ""
+    },
+    {
+      "key": "saleCurrentAccountId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Setup",
+      "item": [
+        {
+          "name": "Dev: Issue SUPER_ADMIN token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/dev/super-admin-token"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"runId\", Date.now().toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"token is present\", function () { pm.expect(json.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"role is SUPER_ADMIN\", function () { pm.expect(json.role).to.eql(\"SUPER_ADMIN\"); });",
+                  "pm.collectionVariables.set(\"superAdminToken\", json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Create Branch A (+ Owner A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}A\",\n  \"branchName\": \"Ferreteria Test {{runId}} A\",\n  \"fiscalAddress\": \"Av. Test {{runId}} A\",\n  \"latitude\": -34.6037,\n  \"longitude\": -58.3816,\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Test A\",\n    \"email\": \"owner.a.{{runId}}@storeflow-test.com\",\n    \"password\": \"OwnerPass123!\",\n    \"telephoneNumber\": \"+5491100000001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"branch has id\", function () { pm.expect(json.id).to.be.a(\"string\"); });",
+                  "pm.test(\"owner is nested\", function () { pm.expect(json.owner.email).to.include(\"owner.a.\"); });",
+                  "pm.collectionVariables.set(\"branchAId\", json.id);",
+                  "pm.collectionVariables.set(\"ownerAId\", json.owner.id);",
+                  "pm.collectionVariables.set(\"ownerAEmail\", json.owner.email);",
+                  "pm.collectionVariables.set(\"ownerAPassword\", \"OwnerPass123!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Create duplicate (ownerCUIL+fiscalAddress) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}A\",\n  \"branchName\": \"Ferreteria Test {{runId}} A Duplicada\",\n  \"fiscalAddress\": \"Av. Test {{runId}} A\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Duplicado\",\n    \"email\": \"owner.dup.{{runId}}@storeflow-test.com\",\n    \"password\": \"OwnerPass123!\",\n    \"telephoneNumber\": \"+5491100000099\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Create missing branchName -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}X\",\n  \"branchName\": \"\",\n  \"fiscalAddress\": \"Av. Test {{runId}} X\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner X\",\n    \"email\": \"owner.x.{{runId}}@storeflow-test.com\",\n    \"password\": \"OwnerPass123!\",\n    \"telephoneNumber\": \"+5491100000098\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Create Branch B (+ Owner B, para tests cross-tenant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}B\",\n  \"branchName\": \"Almacen Test {{runId}} B\",\n  \"fiscalAddress\": \"Av. Test {{runId}} B\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Test B\",\n    \"email\": \"owner.b.{{runId}}@storeflow-test.com\",\n    \"password\": \"OwnerPass123!\",\n    \"telephoneNumber\": \"+5491100000002\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"branchBId\", json.id);",
+                  "pm.collectionVariables.set(\"ownerBId\", json.owner.id);",
+                  "pm.collectionVariables.set(\"ownerBEmail\", json.owner.email);",
+                  "pm.collectionVariables.set(\"ownerBPassword\", \"OwnerPass123!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"{{ownerAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"no requiere seleccion\", function () { pm.expect(json.requiresSelection).to.eql(false); });",
+                  "pm.test(\"role is OWNER\", function () { pm.expect(json.role).to.eql(\"OWNER\"); });",
+                  "pm.test(\"branchId matches Branch A\", function () { pm.expect(json.branchId).to.eql(pm.collectionVariables.get(\"branchAId\")); });",
+                  "pm.collectionVariables.set(\"ownerAToken\", json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A con password incorrecta -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"PasswordIncorrecta999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login con email inexistente -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no.existe.{{runId}}@storeflow-test.com\",\n  \"password\": \"CualquierPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerBEmail}}\",\n  \"password\": \"{{ownerBPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"ownerBToken\", json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Create Employee A1 bajo Branch A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/employees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Empleado Test A1\",\n  \"CUIL\": \"27{{runId}}1\",\n  \"email\": \"employee.a1.{{runId}}@storeflow-test.com\",\n  \"password\": \"EmployeePass123!\",\n  \"telephoneNumber\": \"+5491100000010\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"employeeA1Id\", json.id);",
+                  "pm.collectionVariables.set(\"employeeA1Email\", json.email);",
+                  "pm.collectionVariables.set(\"employeeA1Password\", \"EmployeePass123!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Create sin password -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/employees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Empleado Invalido\",\n  \"CUIL\": \"27{{runId}}9\",\n  \"email\": \"employee.invalido.{{runId}}@storeflow-test.com\",\n  \"password\": \"\",\n  \"telephoneNumber\": \"+5491100000011\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Employee A1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeA1Email}}\",\n  \"password\": \"{{employeeA1Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"role is EMPLOYEE\", function () { pm.expect(json.role).to.eql(\"EMPLOYEE\"); });",
+                  "pm.test(\"accountId matches Employee A1\", function () { pm.expect(json.accountId).to.eql(pm.collectionVariables.get(\"employeeA1Id\")); });",
+                  "pm.collectionVariables.set(\"employeeA1Token\", json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Employee A1 intenta crear otro Employee -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/employees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Empleado No Autorizado\",\n  \"CUIL\": \"27{{runId}}2\",\n  \"email\": \"employee.noauth.{{runId}}@storeflow-test.com\",\n  \"password\": \"EmployeePass123!\",\n  \"telephoneNumber\": \"+5491100000012\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Token dev de SUPER_ADMIN, Branch A + Branch B (para tests cross-tenant), logins, Employee A1."
+    },
+    {
+      "name": "1. Category",
+      "item": [
+        {
+          "name": "Category: Create 'Bebidas'",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bebidas {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"categoryAId\", json.id);",
+                  "pm.collectionVariables.set(\"categoryAName\", json.name);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Create nombre duplicado -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bebidas {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Create como Employee -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoria Empleado {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Create con nombre vacio -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Create 'Descontinuados' (para deshabilitar despues)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Descontinuados {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"categoryDisabledId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: List por Branch A (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"incluye categoryAId\", function () {",
+                  "    var ids = json.map(function (c) { return c.id; });",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"categoryAId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Sin etiqueta es el default seedeado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "var defaultCategory = json.find(function (c) { return c.name === \"Sin etiqueta\"; });",
+                  "pm.test(\"existe categoria default 'Sin etiqueta'\", function () { pm.expect(defaultCategory).to.not.be.undefined; });",
+                  "pm.test(\"isDefault es true\", function () { pm.expect(defaultCategory.isDefault).to.eql(true); });",
+                  "pm.test(\"active es true\", function () { pm.expect(defaultCategory.active).to.eql(true); });",
+                  "pm.collectionVariables.set(\"categoryDefaultId\", defaultCategory.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: List por Branch A (Employee, lectura permitida)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: List filtrado active=true",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories?active=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"todas activas\", function () {",
+                  "    json.forEach(function (c) { pm.expect(c.active).to.eql(true); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Rename categoryA",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bebidas y Snacks {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"nombre actualizado\", function () { pm.expect(json.name).to.eql(\"Bebidas y Snacks {{runId}}\".replace(\"{{runId}}\", pm.collectionVariables.get(\"runId\"))); });",
+                  "pm.collectionVariables.set(\"categoryAName\", json.name);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Rename como Employee -> 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nombre No Autorizado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Rename 'Sin etiqueta' -> 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryDefaultId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Otro nombre\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Deshabilitar 'Sin etiqueta' -> 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryDefaultId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Create Product bajo 'Descontinuados' (para testear reasignacion)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryDisabledId}}\",\n  \"barcode\": \"779{{runId}}C\",\n  \"name\": \"Producto a reasignar {{runId}}\",\n  \"cost\": 500.0,\n  \"profitMarginPercentage\": 40.0,\n  \"inStock\": 10,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"productToReassignId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Deshabilitar 'Descontinuados'",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryDisabledId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"queda inactiva\", function () { pm.expect(json.active).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Producto reasignado a 'Sin etiqueta' tras deshabilitar su categoria",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productToReassignId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"categoryId reasignado a Sin etiqueta\", function () { pm.expect(json.categoryId).to.eql(pm.collectionVariables.get(\"categoryDefaultId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Producto reasignado ahora se puede actualizar sin error",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productToReassignId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryDefaultId}}\",\n  \"barcode\": \"779{{runId}}C\",\n  \"name\": \"Producto a reasignar {{runId}} (editado)\",\n  \"cost\": 600.0,\n  \"profitMarginPercentage\": 40.0,\n  \"inStock\": 10,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Toggle active como Employee -> 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryAId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category: Cross-tenant, Owner B lista categorias de Branch A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Product",
+      "item": [
+        {
+          "name": "Product: Create Product A (cost=500, margin=40 -> salePrice=700.00)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"barcode\": \"779{{runId}}A\",\n  \"name\": \"Producto A {{runId}}\",\n  \"cost\": 500.0,\n  \"profitMarginPercentage\": 40.0,\n  \"inStock\": 24,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"salePrice calculado 700.00\", function () { pm.expect(json.salePrice).to.eql(700.00); });",
+                  "pm.collectionVariables.set(\"productAId\", json.id);",
+                  "pm.collectionVariables.set(\"productABarcode\", json.barcode);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Create Product B (cost=500, margin=40 -> salePrice=700.00)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"barcode\": \"779{{runId}}B\",\n  \"name\": \"Producto B {{runId}}\",\n  \"cost\": 500.0,\n  \"profitMarginPercentage\": 40.0,\n  \"inStock\": 30,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"salePrice calculado 700.00\", function () { pm.expect(json.salePrice).to.eql(700.00); });",
+                  "pm.collectionVariables.set(\"productBId\", json.id);",
+                  "pm.collectionVariables.set(\"productBBarcode\", json.barcode);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Create con barcode duplicado (igual a Producto A) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"barcode\": \"779{{runId}}A\",\n  \"name\": \"Producto Duplicado\",\n  \"cost\": 100.0,\n  \"profitMarginPercentage\": 10.0,\n  \"inStock\": 1,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Create sin nombre -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"name\": \"\",\n  \"cost\": 100.0,\n  \"profitMarginPercentage\": 10.0,\n  \"inStock\": 1,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Create bajo categoria deshabilitada -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryDisabledId}}\",\n  \"name\": \"Producto Bajo Categoria Deshabilitada\",\n  \"cost\": 100.0,\n  \"profitMarginPercentage\": 10.0,\n  \"inStock\": 1,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Create bajo categoria inexistente -> 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"00000000-0000-0000-0000-000000000000\",\n  \"name\": \"Producto Sin Categoria\",\n  \"cost\": 100.0,\n  \"profitMarginPercentage\": 10.0,\n  \"inStock\": 1,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: List/search por Branch A (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"incluye productAId\", function () {",
+                  "    var ids = json.map(function (p) { return p.id; });",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"productAId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: List por Branch A (Employee, permitido)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Get by barcode (Producto A)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products/barcode/{{productABarcode}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"id coincide\", function () { pm.expect(json.id).to.eql(pm.collectionVariables.get(\"productAId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Get by barcode inexistente -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products/barcode/000000000000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Get by id (Producto A)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Get by id inexistente -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/00000000-0000-0000-0000-000000000000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Update unificado Producto A (cost=1000, margin=50 -> salePrice=1500.00, inStock=50, minimumStock=100)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"barcode\": \"{{productABarcode}}\",\n  \"name\": \"Producto A {{runId}} (editado)\",\n  \"cost\": 1000.0,\n  \"profitMarginPercentage\": 50.0,\n  \"inStock\": 50,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"salePrice recalculado 1500.00\", function () { pm.expect(json.salePrice).to.eql(1500.00); });",
+                  "pm.test(\"inStock se piso a 50 (no se sumo)\", function () { pm.expect(json.inStock).to.eql(50); });",
+                  "pm.test(\"minimumStock actualizado\", function () { pm.expect(json.minimumStock).to.eql(100); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Update con barcode duplicado (toma el de Producto B) -> 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"barcode\": \"{{productBBarcode}}\",\n  \"name\": \"Producto A {{runId}} (editado)\",\n  \"cost\": 1000.0,\n  \"profitMarginPercentage\": 50.0,\n  \"inStock\": 50,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Update con cost negativo -> 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryAId}}\",\n  \"barcode\": \"{{productABarcode}}\",\n  \"name\": \"Producto A {{runId}}\",\n  \"cost\": -10.0,\n  \"profitMarginPercentage\": 50.0,\n  \"inStock\": 50,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Filtro belowMinimumStock=true incluye Producto A (50 < 100)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/products?belowMinimumStock=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"incluye productAId\", function () {",
+                  "    var ids = json.map(function (p) { return p.id; });",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"productAId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Toggle active como Employee -> 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Toggle active=false como Owner",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"queda inactivo\", function () { pm.expect(json.active).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Toggle active=true de nuevo (restaurar para Sale)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product: Cross-tenant, Owner B intenta ver Producto A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Client",
+      "item": [
+        {
+          "name": "Client: find-or-create (nuevo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients/find-or-create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappNumber\": \"+549111{{runId}}\",\n  \"fullName\": \"Cliente Test A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"clientAId\", json.id);",
+                  "pm.collectionVariables.set(\"clientAWhatsapp\", json.whatsappNumber);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: find-or-create mismo whatsapp (idempotente, no duplica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients/find-or-create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappNumber\": \"{{clientAWhatsapp}}\",\n  \"fullName\": \"Cliente Test A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"mismo id, no se duplico\", function () { pm.expect(json.id).to.eql(pm.collectionVariables.get(\"clientAId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: find-or-create sin fullName -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients/find-or-create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappNumber\": \"+549222{{runId}}\",\n  \"fullName\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: find-or-create Cliente B (para test de DNI duplicado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients/find-or-create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappNumber\": \"+549333{{runId}}\",\n  \"fullName\": \"Cliente Test B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"clientBId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: List por Branch A (Owner, panel de deudores)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"incluye clientAId\", function () {",
+                  "    var ids = json.map(function (c) { return c.id; });",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"clientAId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: List/buscar como Employee de su propia sucursal (permitido para el picker del POS)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"incluye clientAId\", function () {",
+                  "    var ids = json.map(function (c) { return c.id; });",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"clientAId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: List como Owner de otra sucursal -> 403 (cross-tenant)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/clients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Get by id (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Get by id como Employee -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Habilitar cuenta corriente sin DNI -> 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Cliente Test A Sin DNI\",\n  \"hasCurrentAccount\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Completar perfil Cliente A (DNI, cuenta corriente limite 1000)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Cliente Test A Completo\",\n  \"clientDNI\": \"30{{runId}}1\",\n  \"hasCurrentAccount\": true,\n  \"currentAccountLimit\": 1000.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"cuenta corriente habilitada\", function () { pm.expect(json.hasCurrentAccount).to.eql(true); });",
+                  "pm.test(\"limite 1000.00\", function () { pm.expect(json.currentAccountLimit).to.eql(1000.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Update Cliente B con DNI duplicado de Cliente A -> 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientBId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Cliente Test B\",\n  \"clientDNI\": \"30{{runId}}1\",\n  \"hasCurrentAccount\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Update sin fullName -> 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\",\n  \"hasCurrentAccount\": true,\n  \"currentAccountLimit\": 1000.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client: Cross-tenant, Owner B intenta ver Cliente A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. BranchPaymentMethod",
+      "item": [
+        {
+          "name": "BranchPaymentMethod: List por Branch A (deben existir 5, sembradas)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"hay exactamente 5 filas\", function () { pm.expect(json.length).to.eql(5); });",
+                  "json.forEach(function (m) {",
+                  "    pm.collectionVariables.set(m.paymentType + \"PaymentMethodId\", m.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Update CREDIT a 15% recargo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/CREDIT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 15.0,\n  \"isSurcharge\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"percentage 15.0\", function () { pm.expect(json.percentage).to.eql(15.0); });",
+                  "pm.test(\"isSurcharge true\", function () { pm.expect(json.isSurcharge).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Update DEBIT a 5% recargo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/DEBIT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 5.0,\n  \"isSurcharge\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Update TRANSFER a 10% descuento",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/TRANSFER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 10.0,\n  \"isSurcharge\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"percentage 10.0\", function () { pm.expect(json.percentage).to.eql(10.0); });",
+                  "pm.test(\"isSurcharge false\", function () { pm.expect(json.isSurcharge).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Update como Employee -> 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/CREDIT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 20.0,\n  \"isSurcharge\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Update con percentage negativo -> 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/CREDIT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": -5.0,\n  \"isSurcharge\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Deshabilitar TRANSFER",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/TRANSFER/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"queda inactivo\", function () { pm.expect(json.active).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Rehabilitar TRANSFER",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods/TRANSFER/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BranchPaymentMethod: Cross-tenant, Owner B lista metodos de Branch A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/payment-methods"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Sale",
+      "item": [
+        {
+          "name": "Sale: Crear Sale D como Owner A (Producto B x1, cash 700.00, sin ajustes)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": null,\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 700.0\n    }\n  ],\n  \"fiscallyInvoiced\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"amount exacto 700.00\", function () { pm.expect(json.amount).to.eql(700.00); });",
+                  "pm.test(\"sellerType OWNER\", function () { pm.expect(json.sellerType).to.eql(\"OWNER\"); });",
+                  "pm.collectionVariables.set(\"saleDId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Crear Sale B como Employee A1 (Producto B x2, cash 1400.00, matematica exacta)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": null,\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 1400.0\n    }\n  ],\n  \"fiscallyInvoiced\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"amount exacto 1400.00\", function () { pm.expect(json.amount).to.eql(1400.00); });",
+                  "pm.test(\"item subtotal 1400.00\", function () { pm.expect(json.items[0].subtotal).to.eql(1400.00); });",
+                  "pm.test(\"sellerType EMPLOYEE\", function () { pm.expect(json.sellerType).to.eql(\"EMPLOYEE\"); });",
+                  "pm.collectionVariables.set(\"saleBId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Crear Sale A como Employee A1 (2 items, ajuste de venta, pago dividido cash+credito, fee unico a nivel Sale)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": null,\n  \"items\": [\n    {\n      \"productId\": \"{{productAId}}\",\n      \"quantity\": 1\n    },\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"adjustmentAmount\": -10.0,\n  \"adjustmentDescription\": \"Descuento por cliente frecuente\",\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 1190.0\n    },\n    {\n      \"branchPaymentMethodId\": \"{{CREDITPaymentMethodId}}\",\n      \"baseAmount\": 1000.0\n    }\n  ],\n  \"fiscallyInvoiced\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"productSubtotal via items = 2200.00\", function () {",
+                  "    var sum = json.items.reduce(function (acc, it) { return acc + it.subtotal; }, 0);",
+                  "    pm.expect(Math.round(sum * 100) / 100).to.eql(2200.00);",
+                  "});",
+                  "pm.test(\"ningun payment tiene amount/percentage (esos campos ya no existen por linea)\", function () {",
+                  "    json.payments.forEach(function (p) {",
+                  "        pm.expect(p).to.not.have.property(\"amount\");",
+                  "        pm.expect(p).to.not.have.property(\"percentageAppliedAtSale\");",
+                  "        pm.expect(p).to.not.have.property(\"isSurchargeAppliedAtSale\");",
+                  "    });",
+                  "});",
+                  "pm.test(\"baseAmount de cada pago sin cambios (cash 1190, credito 1000)\", function () {",
+                  "    var cash = json.payments.find(function (p) { return p.paymentType === \"CASH\"; });",
+                  "    var credit = json.payments.find(function (p) { return p.paymentType === \"CREDIT\"; });",
+                  "    pm.expect(cash.baseAmount).to.eql(1190.00);",
+                  "    pm.expect(credit.baseAmount).to.eql(1000.00);",
+                  "});",
+                  "pm.test(\"fee unico a nivel Sale: CREDIT 15% recargo sobre productSubtotal (2200) = 330.00\", function () {",
+                  "    pm.expect(json.feePaymentType).to.eql(\"CREDIT\");",
+                  "    pm.expect(json.feePercentage).to.eql(15.0);",
+                  "    pm.expect(json.feeIsSurcharge).to.eql(true);",
+                  "    pm.expect(json.feeAmount).to.eql(330.00);",
+                  "});",
+                  "pm.test(\"adjustmentAmount -10.00\", function () { pm.expect(json.adjustmentAmount).to.eql(-10.00); });",
+                  "pm.test(\"amount final 2520.00 (totalToCover 2190 + fee 330)\", function () { pm.expect(json.amount).to.eql(2520.00); });",
+                  "pm.collectionVariables.set(\"saleAId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Ajuste de venta parcial (falta description) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"adjustmentAmount\": -10.0,\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 690.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Stock insuficiente (Producto B x99999) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 99999\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 69999300.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Cantidad fraccionaria en producto no fraccionable -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1.5\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 1050.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Pagos no suman el subtotal -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 699.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: CURRENT_ACCOUNT sin clientId -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CURRENT_ACCOUNTPaymentMethodId}}\",\n      \"baseAmount\": 700.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: CURRENT_ACCOUNT supera limite del cliente (1400.00 > 1000.00) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientAId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CURRENT_ACCOUNTPaymentMethodId}}\",\n      \"baseAmount\": 1400.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: CURRENT_ACCOUNT dentro del limite (700.00 <= 1000.00)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientAId}}\",\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CURRENT_ACCOUNTPaymentMethodId}}\",\n      \"baseAmount\": 700.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"saleCurrentAccountId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Verificar deuda de Cliente A tras venta a cuenta corriente (700.00)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"currentAccountAmount es 700.00\", function () { pm.expect(json.currentAccountAmount).to.eql(700.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ClientAccountPayment: Pago excede la deuda (800.00 > 700.00) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}/account-payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 800.0,\n  \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ClientAccountPayment: Pago con CURRENT_ACCOUNT como medio de cobro -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}/account-payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100.0,\n  \"branchPaymentMethodId\": \"{{CURRENT_ACCOUNTPaymentMethodId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ClientAccountPayment: Pago parcial (300.00) como Employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}/account-payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 300.0,\n  \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n  \"referenceName\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"amount 300.00\", function () { pm.expect(json.amount).to.eql(300.00); });",
+                  "pm.test(\"remainingAccountAmount 400.00\", function () { pm.expect(json.remainingAccountAmount).to.eql(400.00); });",
+                  "pm.test(\"paymentType CASH\", function () { pm.expect(json.paymentType).to.eql('CASH'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ClientAccountPayment: Verificar saldo de Cliente A bajo a 400.00",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"currentAccountAmount es 400.00\", function () { pm.expect(json.currentAccountAmount).to.eql(400.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ClientAccountPayment: Cross-tenant, Owner B paga cuenta de Cliente A -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientAId}}/account-payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100.0,\n  \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: SUPER_ADMIN intenta vender -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 700.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: List Branch A como Owner A (ve todas)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "var ids = json.map(function (s) { return s.id; });",
+                  "pm.test(\"incluye Sale D (propia)\", function () { pm.expect(ids).to.include(pm.collectionVariables.get(\"saleDId\")); });",
+                  "pm.test(\"incluye Sale A (del empleado)\", function () { pm.expect(ids).to.include(pm.collectionVariables.get(\"saleAId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: List Branch A como Employee A1 (solo ve las propias)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "var ids = json.map(function (s) { return s.id; });",
+                  "pm.test(\"NO incluye Sale D (del owner)\", function () { pm.expect(ids).to.not.include(pm.collectionVariables.get(\"saleDId\")); });",
+                  "pm.test(\"incluye Sale A (propia)\", function () { pm.expect(ids).to.include(pm.collectionVariables.get(\"saleAId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Get Sale A por id como Employee A1 (propia)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/{{saleAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Get Sale D por id como Employee A1 (ajena) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/{{saleDId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Get Sale D por id como Owner A",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/{{saleDId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Cancelar Sale B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/{{saleBId}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"status CANCELLED\", function () { pm.expect(json.status).to.eql(\"CANCELLED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Verificar que se repuso el stock de Producto B tras cancelar Sale B (esperado 27)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productBId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"inStock repuesto a 27\", function () { pm.expect(json.inStock).to.eql(27); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Cancelar Sale B de nuevo (ya cancelada) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/{{saleBId}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Cancelar venta inexistente -> 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/00000000-0000-0000-0000-000000000000/cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Split CREDIT(15%)+DEBIT(5%) - solo aplica el recargo mas alto (15%), una sola vez",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{DEBITPaymentMethodId}}\",\n      \"baseAmount\": 200.0\n    },\n    {\n      \"branchPaymentMethodId\": \"{{CREDITPaymentMethodId}}\",\n      \"baseAmount\": 500.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"baseAmounts sin cambios (debit 200, credit 500), sin amount por linea\", function () {",
+                  "    var debit = json.payments.find(function (p) { return p.paymentType === \"DEBIT\"; });",
+                  "    var credit = json.payments.find(function (p) { return p.paymentType === \"CREDIT\"; });",
+                  "    pm.expect(debit.baseAmount).to.eql(200.00);",
+                  "    pm.expect(credit.baseAmount).to.eql(500.00);",
+                  "    pm.expect(debit).to.not.have.property(\"amount\");",
+                  "    pm.expect(credit).to.not.have.property(\"amount\");",
+                  "});",
+                  "pm.test(\"fee unico: gana CREDIT (15% > 5%), calculado sobre productSubtotal (700) = 105.00, independiente de cuanto se le asigno a esa linea\", function () {",
+                  "    pm.expect(json.feePaymentType).to.eql(\"CREDIT\");",
+                  "    pm.expect(json.feePercentage).to.eql(15.0);",
+                  "    pm.expect(json.feeIsSurcharge).to.eql(true);",
+                  "    pm.expect(json.feeAmount).to.eql(105.00);",
+                  "});",
+                  "pm.test(\"amount final 805.00 (700 + 105)\", function () { pm.expect(json.amount).to.eql(805.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Split CASH+TRANSFER(10% descuento) - el descuento se cancela al combinar medios",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 350.0\n    },\n    {\n      \"branchPaymentMethodId\": \"{{TRANSFERPaymentMethodId}}\",\n      \"baseAmount\": 350.0,\n      \"referenceName\": \"Juan Perez\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"baseAmounts tal cual se tipearon, sin amount por linea\", function () {",
+                  "    var transfer = json.payments.find(function (p) { return p.paymentType === \"TRANSFER\"; });",
+                  "    var cash = json.payments.find(function (p) { return p.paymentType === \"CASH\"; });",
+                  "    pm.expect(transfer.baseAmount).to.eql(350.00);",
+                  "    pm.expect(cash.baseAmount).to.eql(350.00);",
+                  "    pm.expect(transfer).to.not.have.property(\"amount\");",
+                  "});",
+                  "pm.test(\"sin fee: el descuento de TRANSFER no aplica por combinarse con otro medio, y no hay ningun medio con recargo\", function () {",
+                  "    pm.expect(json.feePaymentType).to.eql(null);",
+                  "    pm.expect(json.feePercentage).to.eql(null);",
+                  "    pm.expect(json.feeIsSurcharge).to.eql(null);",
+                  "    pm.expect(json.feeAmount).to.eql(null);",
+                  "});",
+                  "pm.test(\"amount final 700.00, sin descuento aplicado\", function () { pm.expect(json.amount).to.eql(700.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: TRANSFER como unico medio de pago - el 10% descuento si aplica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{TRANSFERPaymentMethodId}}\",\n      \"baseAmount\": 700.0,\n      \"referenceName\": \"Juan Perez\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"transfer solo: baseAmount se tipea entero, la linea no lleva amount\", function () {",
+                  "    var transfer = json.payments.find(function (p) { return p.paymentType === \"TRANSFER\"; });",
+                  "    pm.expect(transfer.baseAmount).to.eql(700.00);",
+                  "    pm.expect(transfer).to.not.have.property(\"amount\");",
+                  "});",
+                  "pm.test(\"fee: TRANSFER 10% descuento (unico medio) sobre productSubtotal (700) = 70.00\", function () {",
+                  "    pm.expect(json.feePaymentType).to.eql(\"TRANSFER\");",
+                  "    pm.expect(json.feePercentage).to.eql(10.0);",
+                  "    pm.expect(json.feeIsSurcharge).to.eql(false);",
+                  "    pm.expect(json.feeAmount).to.eql(70.00);",
+                  "});",
+                  "pm.test(\"amount final 630.00 (700 - 70)\", function () { pm.expect(json.amount).to.eql(630.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Cross-tenant, Owner B intenta ver Sale A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sales/{{saleAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Incluye una venta simple con matematica exacta verificable, una venta compleja (pago dividido + ajuste de venta) con montos calculados a mano, todos los rechazos de negocio (stock, fraccionamiento, cuenta corriente, ajuste parcial), y la regla de fee-splitting al combinar medios de pago: con 2+ medios solo se aplica el recargo mas alto (una vez, sobre el subtotal de productos) y cualquier descuento se cancela; con un unico medio de pago, su propio recargo/descuento se aplica sin cambios."
+    },
+    {
+      "name": "6. Reports",
+      "item": [
+        {
+          "name": "Reports: Arqueo de caja de hoy (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"5 totales por medio de pago\", function () { pm.expect(json.totalsByPaymentType.length).to.eql(5); });",
+                  "pm.test(\"CASH total 2240.00 (COMPLETED unicamente, Sale B cancelada excluida)\", function () {",
+                  "    var cash = json.totalsByPaymentType.find(function (t) { return t.paymentType === \"CASH\"; });",
+                  "    pm.expect(cash.totalAmount).to.eql(2240.00);",
+                  "});",
+                  "pm.test(\"CASH: ninguna sale de la suite es fiscallyInvoiced=true -> todo el total es No facturado\", function () {",
+                  "    var cash = json.totalsByPaymentType.find(function (t) { return t.paymentType === \"CASH\"; });",
+                  "    pm.expect(cash.invoicedAmount).to.eql(0.00);",
+                  "    pm.expect(cash.notInvoicedAmount).to.eql(2240.00);",
+                  "});",
+                  "pm.test(\"1 ajuste del dia: Sale A, -10.00, 'Descuento por cliente frecuente'\", function () {",
+                  "    pm.expect(json.adjustments.length).to.eql(1);",
+                  "    pm.expect(json.adjustments[0].adjustmentAmount).to.eql(-10.00);",
+                  "    pm.expect(json.adjustments[0].adjustmentDescription).to.eql(\"Descuento por cliente frecuente\");",
+                  "});",
+                  "pm.test(\"closing es null (todavia no se cerro)\", function () { pm.expect(json.closing).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Arqueo de caja como Employee (lectura permitida)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Cerrar caja del dia (Employee)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCashAmount\": 1890.0,\n  \"notes\": \"Faltan $350, revisar caja\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"expectedCashAmount 2240.00\", function () { pm.expect(json.expectedCashAmount).to.eql(2240.00); });",
+                  "pm.test(\"difference -350.00\", function () { pm.expect(json.difference).to.eql(-350.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Arqueo de hoy ahora incluye el cierre registrado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"closing no es null\", function () { pm.expect(json.closing).to.not.eql(null); });",
+                  "pm.test(\"countedCashAmount 1890.00\", function () { pm.expect(json.closing.countedCashAmount).to.eql(1890.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Re-cerrar caja del mismo dia (historial, no pisa el anterior)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCashAmount\": 2240.0,\n  \"notes\": \"Recontado, cuadra exacto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"difference ahora 0.00\", function () { pm.expect(json.difference).to.eql(0.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Historial de cierres del dia tiene ambos cierres",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"hay al menos 2 cierres registrados hoy\", function () { pm.expect(json.length).to.be.at.least(2); });",
+                  "pm.test(\"el mas reciente es el recontado (difference 0.00)\", function () { pm.expect(json[0].difference).to.eql(0.00); });",
+                  "pm.test(\"el arqueo ahora refleja el ultimo cierre (2240.00)\", function () { pm.expect(json[0].countedCashAmount).to.eql(2240.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Ventas por categoria (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/sales-by-category?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"todayDate\")) { pm.collectionVariables.set(\"todayDate\", new Date().toISOString().slice(0, 10)); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "var cat = json.find(function (c) { return c.categoryId === pm.collectionVariables.get(\"categoryAId\"); });",
+                  "pm.test(\"categoria A presente\", function () { pm.expect(cat).to.not.be.undefined; });",
+                  "pm.test(\"totalQuantity 7\", function () { pm.expect(cat.totalQuantity).to.eql(7); });",
+                  "pm.test(\"totalRevenue 5700.00\", function () { pm.expect(cat.totalRevenue).to.eql(5700.00); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Ventas por categoria como Employee -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/sales-by-category?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Ventas por categoria con from>to -> 409",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/sales-by-category?from=2030-01-01&to=2020-01-01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Top products (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/top-products?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"Producto B primero con 6 unidades\", function () {",
+                  "    pm.expect(json[0].productId).to.eql(pm.collectionVariables.get(\"productBId\"));",
+                  "    pm.expect(json[0].totalQuantitySold).to.eql(6);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Top products como Employee -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/top-products?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Top clients (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/top-clients?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "var client = json.find(function (c) { return c.clientId === pm.collectionVariables.get(\"clientAId\"); });",
+                  "pm.test(\"Cliente A presente con 700.00 gastado\", function () {",
+                  "    pm.expect(client).to.not.be.undefined;",
+                  "    pm.expect(client.totalAmountSpent).to.eql(700.00);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Top sellers (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/top-sellers?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"Employee A1 primero con 5 ventas\", function () {",
+                  "    pm.expect(json[0].sellerId).to.eql(pm.collectionVariables.get(\"employeeA1Id\"));",
+                  "    pm.expect(json[0].saleCount).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Facturacion por periodo, hoy (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/invoiced-totals?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"ninguna sale de la suite es fiscallyInvoiced=true -> invoicedTotal 0.00\", function () {",
+                  "    pm.expect(json.invoicedTotal).to.eql(0.00);",
+                  "});",
+                  "pm.test(\"notInvoicedTotal > 0 (hubo ventas completadas hoy)\", function () {",
+                  "    pm.expect(json.notInvoicedTotal).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Cross-tenant, Owner B ve arqueo de Branch A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/cash-register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports: Cross-tenant, Owner B ve facturacion por periodo de Branch A -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/reports/invoiced-totals?from={{todayDate}}&to={{todayDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Los montos esperados (CASH=2240.00, etc.) estan calculados a mano a partir de las ventas COMPLETED creadas en la carpeta 5 - ver comentarios en build_collection.py si hace falta recalcular. Deben recalcularse si se agrega, quita o reordena cualquier venta en esa carpeta."
+    },
+    {
+      "name": "7. Owner & Employee admin",
+      "item": [
+        {
+          "name": "Employee: Cambio de password propio (self-service)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"{{employeeA1Password}}\",\n  \"newPassword\": \"NewEmployeePass456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Employee A1 con password vieja (debe fallar) -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeA1Email}}\",\n  \"password\": \"{{employeeA1Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Employee A1 con password nueva (confirma el cambio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeA1Email}}\",\n  \"password\": \"NewEmployeePass456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"employeeA1Token\", json.token);",
+                  "pm.collectionVariables.set(\"employeeA1Password\", \"NewEmployeePass456!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Cambio de password propio con oldPassword incorrecta -> 401",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeA1Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"Contrase\\u00f1aIncorrecta000\",\n  \"newPassword\": \"OtraPass789!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Owner A intenta usar el endpoint de self-service de Employee -> 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"NewEmployeePass456!\",\n  \"newPassword\": \"HackeadaPorOwner123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Owner A resetea password de Employee A1 (sin password vieja)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"ResetByOwnerPass789!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Employee A1 con password reseteada (confirma)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeA1Email}}\",\n  \"password\": \"ResetByOwnerPass789!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"employeeA1Token\", json.token);",
+                  "pm.collectionVariables.set(\"employeeA1Password\", \"ResetByOwnerPass789!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Update perfil (Owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Empleado Test A1 Editado\",\n  \"telephoneNumber\": \"+5491100000099\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"nombre actualizado\", function () { pm.expect(json.fullName).to.eql(\"Empleado Test A1 Editado\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Deshabilitar Employee A1 (Owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"queda inactivo\", function () { pm.expect(json.active).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Employee A1 deshabilitado -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeA1Email}}\",\n  \"password\": \"{{employeeA1Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee: Rehabilitar Employee A1 (Owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeA1Id}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner: Cambio de password propio (self-service)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerAId}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"{{ownerAPassword}}\",\n  \"newPassword\": \"NewOwnerPass456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A con password nueva (confirma)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"NewOwnerPass456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"ownerAToken\", json.token);",
+                  "pm.collectionVariables.set(\"ownerAPassword\", \"NewOwnerPass456!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner: SUPER_ADMIN resetea password de Owner A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerAId}}/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"ResetBySuperAdminPass789!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A con password reseteada (confirma)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"ResetBySuperAdminPass789!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"ownerAToken\", json.token);",
+                  "pm.collectionVariables.set(\"ownerAPassword\", \"ResetBySuperAdminPass789!\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner: Owner A intenta resetear su propia password (no autorizado, solo SUPER_ADMIN) -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerAId}}/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"IntentoNoAutorizado123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner: Deshabilitar Owner A (SUPER_ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerAId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A deshabilitado -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"{{ownerAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner: Rehabilitar Owner A (SUPER_ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerAId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A restaurado (confirma, y refresca token para el resto de la coleccion)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"{{ownerAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"ownerAToken\", json.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Branch admin (status transitions)",
+      "item": [
+        {
+          "name": "Branch: Update completo (SUPER_ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}A\",\n  \"branchName\": \"Ferreteria Test {{runId}} A (renombrada)\",\n  \"fiscalAddress\": \"Av. Test {{runId}} A\",\n  \"latitude\": -34.6,\n  \"longitude\": -58.38,\n  \"allowNegativeStock\": true,\n  \"ticketFooterText\": \"Gracias por elegirnos\",\n  \"owner\": {\n    \"fullName\": \"Owner Test A Editado\",\n    \"email\": \"{{ownerAEmail}}\",\n    \"password\": \"{{ownerAPassword}}\",\n    \"telephoneNumber\": \"+5491100000001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"branchName actualizado\", function () { pm.expect(json.branchName).to.include(\"renombrada\"); });",
+                  "pm.test(\"allowNegativeStock actualizado\", function () { pm.expect(json.allowNegativeStock).to.equal(true); });",
+                  "pm.test(\"ticketFooterText actualizado\", function () { pm.expect(json.ticketFooterText).to.equal(\"Gracias por elegirnos\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Update completo como Owner A (permitido, su propia sucursal)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}A\",\n  \"branchName\": \"Ferreteria Test {{runId}} A\",\n  \"fiscalAddress\": \"Av. Test {{runId}} A\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Test A\",\n    \"email\": \"{{ownerAEmail}}\",\n    \"password\": \"{{ownerAPassword}}\",\n    \"telephoneNumber\": \"+5491100000001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Owner B intenta actualizar Branch A -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerBToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}A\",\n  \"branchName\": \"Intento No Autorizado\",\n  \"fiscalAddress\": \"Av. Test {{runId}} A\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Test A\",\n    \"email\": \"{{ownerAEmail}}\",\n    \"password\": \"{{ownerAPassword}}\",\n    \"telephoneNumber\": \"+5491100000001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Suspender Branch A (SUPER_ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUSPENDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"status SUSPENDED\", function () { pm.expect(json.status).to.eql(\"SUSPENDED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Crear categoria bajo Branch suspendida -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoria Bajo Suspension {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Crear branch efimera para probar reuso tras cierre",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{superAdminToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}E\",\n  \"branchName\": \"Ferreteria Efimera {{runId}}\",\n  \"fiscalAddress\": \"Av. Efimera {{runId}}\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Efimero\",\n    \"email\": \"owner.efimero.{{runId}}@storeflow-test.com\",\n    \"password\": \"OwnerPass123!\",\n    \"telephoneNumber\": \"+5491100000077\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set(\"branchEphemeralId\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Cerrar definitivamente la branch efimera (SUPER_ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchEphemeralId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"status CLOSED\", function () { pm.expect(json.status).to.eql(\"CLOSED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Crear nueva branch reutilizando CUIL+direccion y email de la branch CLOSED (permitido)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{superAdminToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20{{runId}}E\",\n  \"branchName\": \"Ferreteria Reabierta {{runId}}\",\n  \"fiscalAddress\": \"Av. Efimera {{runId}}\",\n  \"allowNegativeStock\": false,\n  \"owner\": {\n    \"fullName\": \"Owner Reabierto\",\n    \"email\": \"owner.efimero.{{runId}}@storeflow-test.com\",\n    \"password\": \"OwnerPass123!\",\n    \"telephoneNumber\": \"+5491100000078\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 201 (CUIL+direccion y email reutilizables tras cierre definitivo)\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Owner A con Branch suspendida (permitido, modo consulta)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerAEmail}}\",\n  \"password\": \"{{ownerAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"branchStatus SUSPENDED\", function () { pm.expect(json.branchStatus).to.eql(\"SUSPENDED\"); });",
+                  "pm.test(\"token igual se emite\", function () { pm.expect(json.token).to.not.be.null; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sale: Owner intenta vender bajo Branch suspendida -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerAToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productBId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"payments\": [\n    {\n      \"branchPaymentMethodId\": \"{{CASHPaymentMethodId}}\",\n      \"baseAmount\": 700.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth: Login Employee A1 con Branch suspendida -> 409 (bloqueado)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeA1Email}}\",\n  \"password\": \"{{employeeA1Password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: Reactivar Branch A (SUPER_ADMIN, cleanup)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchAId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test(\"status ACTIVE de nuevo\", function () { pm.expect(json.status).to.eql(\"ACTIVE\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch: List por ownerCUIL (SUPER_ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superAdminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/branches?ownerCUIL=20{{runId}}A"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "var ids = json.map(function (b) { return b.id; });",
+                  "pm.test(\"incluye Branch A\", function () { pm.expect(ids).to.include(pm.collectionVariables.get(\"branchAId\")); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Se corre al final a proposito: suspender la Branch bloquearia creaciones en carpetas anteriores si se corriera antes."
+    }
+  ]
+}

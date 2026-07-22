@@ -1,0 +1,645 @@
+{
+  "info": {
+    "name": "StoreFlow API",
+    "description": "Branch, Auth, Owner, Employee, Category, Product, Client (incluye pagos de cuenta corriente), BranchPaymentMethod, Sale and Reports endpoints for the StoreFlow MVP.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "ownerId", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "clientId", "value": "" },
+    { "key": "cashPaymentMethodId", "value": "" },
+    { "key": "creditPaymentMethodId", "value": "" },
+    { "key": "saleId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Branch",
+      "item": [
+        {
+          "name": "Create branch (with owner)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/branches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20304050607\",\n  \"branchName\": \"Ferretería El Tornillo\",\n  \"fiscalAddress\": \"Av. Siempre Viva 742\",\n  \"latitude\": -34.6037,\n  \"longitude\": -58.3816,\n  \"allowNegativeStock\": false,\n  \"ticketFooterText\": \"¡Gracias por tu compra! Devoluciones dentro de las 48hs con ticket.\",\n  \"owner\": {\n    \"fullName\": \"Juan Pérez\",\n    \"email\": \"juan.perez@gmail.com\",\n    \"password\": \"MiContraseñaSegura123\",\n    \"telephoneNumber\": \"+5491122334455\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Get branch by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}"
+          }
+        },
+        {
+          "name": "List all branches",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches"
+          }
+        },
+        {
+          "name": "List branches by owner CUIL",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches?ownerCUIL=20304050607"
+          }
+        },
+        {
+          "name": "Update branch",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerCUIL\": \"20304050607\",\n  \"branchName\": \"Ferretería El Tornillo (sucursal centro)\",\n  \"fiscalAddress\": \"Av. Siempre Viva 742\",\n  \"latitude\": -34.6037,\n  \"longitude\": -58.3816,\n  \"allowNegativeStock\": false,\n  \"ticketFooterText\": \"¡Gracias por tu compra! Devoluciones dentro de las 48hs con ticket.\",\n  \"owner\": {\n    \"fullName\": \"Juan Pérez\",\n    \"email\": \"juan.perez@gmail.com\",\n    \"password\": \"MiContraseñaSegura123\",\n    \"telephoneNumber\": \"+5491122334455\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Update branch status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUSPENDED\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"juan.perez@gmail.com\",\n  \"password\": \"MiContraseñaSegura123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login - select account (email collision)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login/select",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"juan.perez@gmail.com\",\n  \"password\": \"MiContraseñaSegura123\",\n  \"accountId\": \"{{ownerId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Dev: SUPER_ADMIN token (solo perfil dev)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/dev/super-admin-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner",
+      "item": [
+        {
+          "name": "Change own password",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerId}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"MiContraseñaSegura123\",\n  \"newPassword\": \"OtraContraseñaMasSegura456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reset password (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerId}}/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"LaQueDecidaElSuperAdmin789\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Toggle active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/owners/{{ownerId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee",
+      "item": [
+        {
+          "name": "Create employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/employees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"María Gómez\",\n  \"CUIL\": \"27304050608\",\n  \"email\": \"maria.gomez@gmail.com\",\n  \"password\": \"ContraseñaInicial123\",\n  \"telephoneNumber\": \"+5491133445566\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List employees by branch",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/employees"
+          }
+        },
+        {
+          "name": "Get employee by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"María Gómez Fernández\",\n  \"telephoneNumber\": \"+5491133445567\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Toggle active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Change own password",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"ContraseñaInicial123\",\n  \"newPassword\": \"NuevaContraseñaElegidaPorMi\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reset password (Owner/SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/employees/{{employeeId}}/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"ContraseñaQueLeDioElDueño\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category",
+      "item": [
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bebidas\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List categories by branch",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/categories?active=true"
+          }
+        },
+        {
+          "name": "Rename category",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bebidas y Snacks\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Toggle active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "item": [
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"barcode\": \"7791234567890\",\n  \"name\": \"Coca Cola 500ml\",\n  \"cost\": 500.00,\n  \"profitMarginPercentage\": 40.0,\n  \"inStock\": 24,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List/search products by branch",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/products?search=coca&categoryId={{categoryId}}&active=true"
+          }
+        },
+        {
+          "name": "Get product by barcode",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/products/barcode/7791234567890"
+          }
+        },
+        {
+          "name": "Get product by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Update product (single edit screen: catalog + cost/margin/stock)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"barcode\": \"7791234567890\",\n  \"name\": \"Coca Cola 500ml retornable\",\n  \"cost\": 520.00,\n  \"profitMarginPercentage\": 38.0,\n  \"inStock\": 74,\n  \"fractionable\": false,\n  \"unitType\": \"UNIT\",\n  \"minimumStock\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Toggle active",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productId}}/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Client",
+      "item": [
+        {
+          "name": "Find or create client (checkout)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/clients/find-or-create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"whatsappNumber\": \"+5491144556677\",\n  \"fullName\": \"Carlos Fernández\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List/search clients by branch (debtors panel)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/clients?search=carlos&hasCurrentAccount=true"
+          }
+        },
+        {
+          "name": "Get client by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Complete profile / enable current account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Carlos Fernández\",\n  \"clientDNI\": \"30111222\",\n  \"hasCurrentAccount\": true,\n  \"currentAccountLimit\": 50000.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Pay down running-tab balance (cuenta corriente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}/account-payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500.00,\n  \"branchPaymentMethodId\": \"{{cashPaymentMethodId}}\",\n  \"referenceName\": null\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "BranchPaymentMethod",
+      "item": [
+        {
+          "name": "List payment methods by branch",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/payment-methods"
+          }
+        },
+        {
+          "name": "Update percentage/direction (DEBIT)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/payment-methods/DEBIT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 5.0,\n  \"isSurcharge\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Toggle active (DEBIT)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/payment-methods/DEBIT/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sale",
+      "item": [
+        {
+          "name": "Create sale (split payment + sale adjustment example)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": null,\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 2 },\n    { \"productId\": \"{{productId}}\", \"quantity\": 1 }\n  ],\n  \"adjustmentAmount\": -5.00,\n  \"adjustmentDescription\": \"Descuento por cliente frecuente\",\n  \"payments\": [\n    { \"branchPaymentMethodId\": \"{{cashPaymentMethodId}}\", \"baseAmount\": 395.00 },\n    { \"branchPaymentMethodId\": \"{{creditPaymentMethodId}}\", \"baseAmount\": 300.00 }\n  ],\n  \"fiscallyInvoiced\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "List/filter sales by branch",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/sales?status=COMPLETED"
+          }
+        },
+        {
+          "name": "Get sale by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/sales/{{saleId}}"
+          }
+        },
+        {
+          "name": "Cancel sale",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/sales/{{saleId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Cash register report (arqueo, today)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/cash-register"
+          }
+        },
+        {
+          "name": "Cash register report (arqueo, specific date)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/cash-register?date=2026-07-21"
+          }
+        },
+        {
+          "name": "Close cash register (record physical count)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/cash-register/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"closingDate\": \"2026-07-21\",\n  \"countedCashAmount\": 395.00,\n  \"notes\": \"Faltan $5, probablemente vuelto mal dado\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cash register closing history (today)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/cash-register/history"
+          }
+        },
+        {
+          "name": "Invoiced totals (facturado por período)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/invoiced-totals?from=2026-07-01&to=2026-07-21"
+          }
+        },
+        {
+          "name": "Sales by category",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/sales-by-category?from=2026-07-01&to=2026-07-21"
+          }
+        },
+        {
+          "name": "Top products (by units sold)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/top-products?from=2026-07-01&to=2026-07-21"
+          }
+        },
+        {
+          "name": "Top clients (by amount spent)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/top-clients?from=2026-07-01&to=2026-07-21"
+          }
+        },
+        {
+          "name": "Top sellers (by sale count)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/branches/{{branchId}}/reports/top-sellers?from=2026-07-01&to=2026-07-21"
+          }
+        }
+      ]
+    }
+  ]
+}

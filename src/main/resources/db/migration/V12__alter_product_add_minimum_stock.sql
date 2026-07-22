@@ -1,0 +1,2 @@
+ALTER TABLE product
+    ADD COLUMN minimum_stock NUMERIC(14, 3) NOT NULL DEFAULT 0;

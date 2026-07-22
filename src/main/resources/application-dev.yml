@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/storeflow
+    username: storeflow
+    password: ${DB_PASSWORD:storeflow}
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    com.storeflow: DEBUG

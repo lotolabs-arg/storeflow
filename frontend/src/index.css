@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/*
+ * Sistema de diseño de StoreFlow.
+ * Paleta cálida, radios chicos (nada de píldoras/óvalos), sombras suaves.
+ * Todo lo visual sale de estas variables — evitamos números mágicos
+ * repartidos por los componentes para que la proporción se mantenga
+ * consistente en toda la app.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Acento cálido (terracota) */
+  --color-primary-50: #FBF1EA;
+  --color-primary-100: #F5DDCB;
+  --color-primary-200: #EABE9C;
+  --color-primary-300: #DE9A6B;
+  --color-primary-400: #D17F45;
+  --color-primary-500: #C2662B;
+  --color-primary-600: #A6531F;
+  --color-primary-700: #83411A;
+  --color-primary-800: #613017;
+  --color-primary-900: #3F2011;
+
+  /* Neutros con base cálida */
+  --color-neutral-0: #FFFFFF;
+  --color-neutral-50: #FAF8F5;
+  --color-neutral-100: #F3EFE9;
+  --color-neutral-200: #E6E0D6;
+  --color-neutral-300: #D2C9BA;
+  --color-neutral-400: #AFA394;
+  --color-neutral-500: #8C8074;
+  --color-neutral-600: #6B6156;
+  --color-neutral-700: #4E463D;
+  --color-neutral-800: #332D27;
+  --color-neutral-900: #1F1B17;
+
+  --color-success-50: #EEF6EC;
+  --color-success-500: #4C8C4A;
+  --color-success-600: #3B6E3A;
+
+  --color-danger-50: #FBEDEB;
+  --color-danger-500: #C24A3A;
+  --color-danger-600: #A13A2C;
+
+  --color-warning-50: #FBF3E4;
+  --color-warning-500: #C98A25;
+  --color-warning-600: #A66E17;
+
+  /* Radios chicos a propósito: nada de pill/ovalado */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-xs: 0 1px 2px 0 rgb(31 27 23 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(31 27 23 / 0.08), 0 1px 2px -1px rgb(31 27 23 / 0.06);
+  --shadow-md: 0 4px 10px -2px rgb(31 27 23 / 0.10), 0 2px 4px -2px rgb(31 27 23 / 0.06);
+  --shadow-lg: 0 12px 24px -6px rgb(31 27 23 / 0.14), 0 4px 8px -4px rgb(31 27 23 / 0.08);
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  margin: 0;
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-800);
+}
+
+#root {
+  min-height: 100svh;
+}
+
+* {
+  border-color: var(--color-neutral-200);
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-neutral-300);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

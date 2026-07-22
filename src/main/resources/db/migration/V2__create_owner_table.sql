@@ -1,0 +1,10 @@
+CREATE TABLE owner (
+    id               UUID PRIMARY KEY,
+    branch_id        UUID            NOT NULL UNIQUE REFERENCES branch (id),
+    full_name        VARCHAR(150)    NOT NULL,
+    email            VARCHAR(255)    NOT NULL UNIQUE,
+    password         VARCHAR(255)    NOT NULL,
+    telephone_number VARCHAR(30)     NOT NULL,
+    active           BOOLEAN         NOT NULL DEFAULT TRUE,
+    created_at       TIMESTAMPTZ     NOT NULL DEFAULT now()
+);
