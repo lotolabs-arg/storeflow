@@ -1,0 +1,53 @@
+# Production-shaped compose file: Postgres + the backend, both containerized.
+# Local dev keeps using docker-compose.yml (Postgres only) + `mvn spring-boot:run`.
+#
+# Usage:
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# All secrets are read from environment variables — populate a real .env
+# (see .env.example) before running this. Nothing here has a hardcoded
+# credential.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: storeflow-postgres
+    environment:
+      POSTGRES_DB: storeflow
+      POSTGRES_USER: ${DB_USERNAME:-storeflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    volumes:
+      - storeflow_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-storeflow} -d storeflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: storeflow-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/storeflow
+      DB_USERNAME: ${DB_USERNAME:-storeflow}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-480}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID must be set}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET must be set}
+      SUPER_ADMIN_EMAILS: ${SUPER_ADMIN_EMAILS:?SUPER_ADMIN_EMAILS must be set}
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL must be set}
+    # Host port 8081 (not 8080) so this can run alongside a local
+    # `mvn spring-boot:run` dev instance without a port clash.
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+
+volumes:
+  storeflow_pgdata:
